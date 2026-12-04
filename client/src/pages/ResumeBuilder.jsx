@@ -251,6 +251,20 @@ export default function ResumeBuilder() {
     }
   };
 
+  const isLastSection = activeIndex === orderedSections.length - 1;
+
+  const handleNextOrFinish = async () => {
+    if (!isLastSection) {
+      setActiveSectionId(orderedSections[activeIndex + 1].id);
+      return;
+    }
+
+    await persistResume(resumeData, true);
+    if (window.innerWidth <= 920) {
+      setIsMobilePreviewOpen(true);
+    }
+  };
+
   if (isLoading) return <main className="builder-loading" aria-live="polite">Opening your resume…</main>;
 
   return (
@@ -326,7 +340,7 @@ export default function ResumeBuilder() {
         <section className="builder-form-panel no-print" aria-labelledby="active-section-heading">
           <div className="builder-panel-topline"><div><span className="eyebrow">SECTION {String(activeIndex + 1).padStart(2, "0")} / {String(orderedSections.length).padStart(2, "0")}</span><h2 id="active-section-heading">{activeSection.title}</h2><p>{activeSection.description}</p></div><div className="builder-reorder-controls"><button type="button" onClick={() => nudgeSection(-1)} disabled={activeIndex === 0} aria-label="Move this section earlier"><ArrowUp size={15} /></button><button type="button" onClick={() => nudgeSection(1)} disabled={activeIndex === orderedSections.length - 1} aria-label="Move this section later"><ArrowDown size={15} /></button></div></div>
           <div className="builder-form-scroll"><div className="builder-form-card">{renderActiveForm()}</div></div>
-          <div className="builder-form-footer"><div className="builder-form-footer-left"><button type="button" className="builder-text-action" onClick={() => setActiveSectionId(orderedSections[Math.max(activeIndex - 1, 0)].id)} disabled={activeIndex === 0}><ArrowLeft size={15} /> Previous</button><span className="step-counter">{activeIndex + 1} of {orderedSections.length}</span></div><button type="button" className="button button-dark builder-next" onClick={() => setActiveSectionId(orderedSections[Math.min(activeIndex + 1, orderedSections.length - 1)].id)} disabled={activeIndex === orderedSections.length - 1}>{activeIndex === orderedSections.length - 1 ? "All set" : "Next section"}<ArrowDown className="next-arrow" size={15} /></button></div>
+          <div className="builder-form-footer"><div className="builder-form-footer-left"><button type="button" className="builder-text-action" onClick={() => setActiveSectionId(orderedSections[Math.max(activeIndex - 1, 0)].id)} disabled={activeIndex === 0}><ArrowLeft size={15} /> Previous</button><span className="step-counter">{activeIndex + 1} of {orderedSections.length}</span></div><button type="button" className="button button-dark builder-next cursor-pointer" onClick={handleNextOrFinish} disabled={isLastSection && saveState === "saving"}>{isLastSection ? (saveState === "saving" ? "Saving…" : "All set") : "Next section"}{isLastSection ? <Check size={15} /> : <ArrowDown className="next-arrow" size={15} />}</button></div>
         </section>
 
         <section className="builder-preview-panel" aria-label="Resume preview">
