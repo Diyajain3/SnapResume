@@ -1,38 +1,59 @@
 import { Check, Layout } from 'lucide-react';
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+
+const templates = [
+  {
+    id: "classic",
+    name: "Classic",
+    preview: "A timeless resume layout with structured sections, ideal for corporate and traditional roles."
+  },
+  {
+    id: "modern",
+    name: "Modern",
+    preview: "A sleek and stylish design with bold headings and a contemporary layout for a fresh look."
+  },
+  {
+    id: "minimal-image",
+    name: "Minimal Image",
+    preview: "A simple layout with space for a profile image, perfect for personal branding and creative roles."
+  },
+  {
+    id: "minimal",
+    name: "Minimal",
+    preview: "A clean and distraction-free design focusing purely on content and readability."
+  }
+];
 
 const TemplateSelector = ({ selectedTemplate, onChange }) => {
   const [isOpen, setIsOpen] = useState(false);
+  const containerRef = useRef(null);
 
-  const templates = [
-    {
-      id: "classic",
-      name: "Classic",
-      preview: "A timeless resume layout with structured sections, ideal for corporate and traditional roles."
-    },
-    {
-      id: "modern",
-      name: "Modern",
-      preview: "A sleek and stylish design with bold headings and a contemporary layout for a fresh look."
-    },
-    {
-      id: "minimal-image",
-      name: "Minimal Image",
-      preview: "A simple layout with space for a profile image, perfect for personal branding and creative roles."
-    },
-    {
-      id: "minimal",
-      name: "Minimal",
-      preview: "A clean and distraction-free design focusing purely on content and readability."
-    }
-  ];
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const handlePointerDown = (event) => {
+      if (containerRef.current && !containerRef.current.contains(event.target)) {
+        setIsOpen(false);
+      }
+    };
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") setIsOpen(false);
+    };
+    document.addEventListener("mousedown", handlePointerDown);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isOpen]);
 
   return (
-    <div className="relative inline-block">
-      
+    <div ref={containerRef} className="relative inline-block">
       {/* Button */}
       <button
-        onClick={() => setIsOpen(!isOpen)}
+        type="button"
+        onClick={() => setIsOpen((prev) => !prev)}
+        aria-expanded={isOpen}
+        aria-haspopup="true"
         className="flex items-center gap-2 border border-gray-300 px-2 py-1.5 rounded-md bg-blue-100 shadow-sm hover:bg-gray-50 text-gray-700 transition"
       >
         <Layout size={16} className="text-blue-600" />
@@ -41,17 +62,25 @@ const TemplateSelector = ({ selectedTemplate, onChange }) => {
 
       {/* Dropdown */}
       {isOpen && (
-        <div className="absolute mt-2 w-80 bg-white border border-gray-200 rounded-xl shadow-xl z-10 overflow-hidden">
-          
+        <div className="absolute right-0 mt-2 w-72 sm:w-80 max-w-[calc(100vw-2rem)] bg-white border border-gray-200 rounded-xl shadow-xl z-30 overflow-hidden">
           {templates.map((template) => {
             const isSelected = selectedTemplate === template.id;
 
             return (
               <div
                 key={template.id}
+                role="button"
+                tabIndex={0}
                 onClick={() => {
                   onChange(template.id);
                   setIsOpen(false);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    onChange(template.id);
+                    setIsOpen(false);
+                  }
                 }}
                 className={`relative p-4 cursor-pointer transition-all duration-200 ${
                   isSelected
@@ -88,7 +117,6 @@ const TemplateSelector = ({ selectedTemplate, onChange }) => {
               </div>
             );
           })}
-
         </div>
       )}
     </div>

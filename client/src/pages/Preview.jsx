@@ -9,47 +9,53 @@ const Preview = () => {
   const {resumeId}=useParams()
    const [isLoading,setisLoading]=useState(true);
   const [resumeData,setResumeData]=useState(null);
-  const loadResume=async()=>
-  {
-    try {
-      const { data } = await api.get(`/api/resumes/public/${resumeId}`);
-      if (data.resume) {
-        const resume = data.resume;
-        resume.project = resume.projects || resume.project || [];
-        resume.experience = resume.experience || [];
-        resume.education = resume.education || [];
-        resume.skills = resume.skills || [];
-        setResumeData(resume);
-        setisLoading(false);
-        return;
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadResume = async () => {
+      try {
+        const { data } = await api.get(`/api/resumes/public/${resumeId}`);
+        if (!cancelled && data.resume) {
+          const resume = data.resume;
+          resume.project = resume.projects || resume.project || [];
+          resume.experience = resume.experience || [];
+          resume.education = resume.education || [];
+          resume.skills = resume.skills || [];
+          setResumeData(resume);
+          setisLoading(false);
+          return;
+        }
+      } catch (error) {
+        console.log("Could not load public resume from API:", error.message);
       }
-    } catch (error) {
-      console.log("Could not load public resume from API:", error.message);
-    }
 
-    const fallback = dummyResumeData.find(resume=>resume._id===resumeId);
-    if (fallback) {
-      const resumeCopy = { ...fallback };
-      resumeCopy.project = resumeCopy.projects || resumeCopy.project || [];
-      resumeCopy.experience = resumeCopy.experience || [];
-      resumeCopy.education = resumeCopy.education || [];
-      resumeCopy.skills = resumeCopy.skills || [];
-      setResumeData(resumeCopy);
-    } else {
-      setResumeData(null);
-    }
-    setisLoading(false);
-  }
+      if (cancelled) return;
 
-  useEffect(()=>
-  {
-    loadResume()
-  },[])
+      const fallback = dummyResumeData.find((resume) => resume._id === resumeId);
+      if (fallback) {
+        const resumeCopy = { ...fallback };
+        resumeCopy.project = resumeCopy.projects || resumeCopy.project || [];
+        resumeCopy.experience = resumeCopy.experience || [];
+        resumeCopy.education = resumeCopy.education || [];
+        resumeCopy.skills = resumeCopy.skills || [];
+        setResumeData(resumeCopy);
+      } else {
+        setResumeData(null);
+      }
+      setisLoading(false);
+    };
+
+    loadResume();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [resumeId]);
    
   return resumeData? (
-    <div className='bg-slate-100'>
-      <div className='max-w-3xl mx-auto py-10'>
-        <ResumePreview data={resumeData} template={resumeData.template} accentColor={resumeData.accent_color || resumeData.accentColor} className="py-4 bg-white"/>
+    <div className='bg-slate-100 print:bg-white'>
+      <div className='max-w-3xl mx-auto py-10 print:max-w-none print:py-0'>
+        <ResumePreview data={resumeData} template={resumeData.template} accentColor={resumeData.accent_color || resumeData.accentColor} className="py-4 bg-white print:py-0"/>
       </div>
     </div>
   ):(

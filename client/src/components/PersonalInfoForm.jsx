@@ -4,8 +4,6 @@ import React, { useMemo, useEffect } from "react";
 const PersonalInfoForm = ({
   data,
   onChange,
-  removeBackground,
-  setRemoveBackground,
 }) => {
   const handleChange = (field, value) => {
     onChange({ ...data, [field]: value });

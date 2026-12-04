@@ -51,6 +51,7 @@ export default function ResumeBuilder() {
   const [isReady, setIsReady] = useState(false);
   const [isPersisted, setIsPersisted] = useState(false);
   const [saveState, setSaveState] = useState("saved");
+  const [saveError, setSaveError] = useState("");
   const [activeSectionId, setActiveSectionId] = useState("personal");
   const [sectionOrder, setSectionOrder] = useState(sections.map((section) => section.id));
   const [draggedSection, setDraggedSection] = useState(null);
@@ -62,50 +63,57 @@ export default function ResumeBuilder() {
   const activeSection = orderedSections.find((section) => section.id === activeSectionId) || orderedSections[0];
   const activeIndex = orderedSections.findIndex((section) => section.id === activeSection.id);
 
-  const loadExistingResume = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      const { data } = await api.get(`/api/resumes/get/${resumeId}`);
-      if (!data.resume) throw new Error("Resume not found.");
-      const normalized = {
-        ...emptyResume,
-        ...data.resume,
-        personal_info: data.resume.personal_info || { removeBackground: false },
-        project: data.resume.projects || data.resume.project || [],
-        experience: data.resume.experience || [],
-        education: data.resume.education || [],
-        skills: data.resume.skills || [],
-        template: location.state?.template || data.resume.template || "classic",
-      };
-      setResumeData(normalized);
-      setIsPersisted(true);
-      savedSignature.current = getResumeSignature(normalized);
-      document.title = `${normalized.title || "Resume"} · SnapResume`;
-      setIsReady(true);
-    } catch (error) {
-      const fallback = dummyResumeData.find((resume) => resume._id === resumeId);
-      if (fallback) {
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadExistingResume = async () => {
+      try {
+        const { data } = await api.get(`/api/resumes/get/${resumeId}`);
+        if (!data.resume) throw new Error("Resume not found.");
+        if (cancelled) return;
         const normalized = {
-          ...emptyResume, ...fallback,
-          project: fallback.projects || fallback.project || [],
-          template: location.state?.template || fallback.template || "classic",
+          ...emptyResume,
+          ...data.resume,
+          personal_info: data.resume.personal_info || { removeBackground: false },
+          project: data.resume.projects || data.resume.project || [],
+          experience: data.resume.experience || [],
+          education: data.resume.education || [],
+          skills: data.resume.skills || [],
+          template: location.state?.template || data.resume.template || "classic",
         };
         setResumeData(normalized);
-        setIsPersisted(false);
+        setIsPersisted(true);
         savedSignature.current = getResumeSignature(normalized);
+        document.title = `${normalized.title || "Resume"} · SnapResume`;
         setIsReady(true);
-      } else {
-        toast.error(error.response?.data?.message || error.message || "Could not load this resume.");
-        navigate("/app", { replace: true });
+      } catch (error) {
+        if (cancelled) return;
+        const fallback = dummyResumeData.find((resume) => resume._id === resumeId);
+        if (fallback) {
+          const normalized = {
+            ...emptyResume, ...fallback,
+            project: fallback.projects || fallback.project || [],
+            template: location.state?.template || fallback.template || "classic",
+          };
+          setResumeData(normalized);
+          setIsPersisted(false);
+          savedSignature.current = getResumeSignature(normalized);
+          setIsReady(true);
+        } else {
+          toast.error(error.response?.data?.message || error.message || "Could not load this resume.");
+          navigate("/app", { replace: true });
+        }
+      } finally {
+        if (!cancelled) setIsLoading(false);
       }
-    } finally {
-      setIsLoading(false);
-    }
-  }, [location.state, navigate, resumeId]);
+    };
 
-  useEffect(() => {
     loadExistingResume();
-  }, [loadExistingResume]);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [location.state, navigate, resumeId]);
 
   const persistResume = useCallback(async (value, notify = false) => {
     if (!isPersisted) {
@@ -114,21 +122,57 @@ export default function ResumeBuilder() {
     }
 
     setSaveState("saving");
+    setSaveError("");
     try {
-      const preparedData = { ...value, projects: value.project || [] };
+      const {
+        _id: _ignoredId,
+        userId: _ignoredUserId,
+        __v: _ignoredV,
+        createdAt: _ignoredCreatedAt,
+        updatedAt: _ignoredUpdatedAt,
+        project: _ignoredProject,
+        ...rest
+      } = value;
+      const personalInfo = { ...(rest.personal_info || {}) };
+      const hasNewImageFile = personalInfo.image instanceof File;
+      if (hasNewImageFile) {
+        delete personalInfo.image;
+      }
+
+      const preparedData = {
+        ...rest,
+        personal_info: personalInfo,
+        projects: value.project || [],
+      };
       const formData = new FormData();
       formData.append("resumeId", resumeId);
       formData.append("resumeData", JSON.stringify(preparedData));
       formData.append("removeBackground", value.personal_info?.removeBackground === true ? "true" : "false");
-      if (value.personal_info?.image instanceof File) formData.append("file", value.personal_info.image);
-      await api.put("/api/resumes/update", formData, { headers: { "Content-Type": "multipart/form-data" } });
+      if (hasNewImageFile) {
+        formData.append("image", value.personal_info.image);
+      }
+      const { data } = await api.put("/api/resumes/update", formData);
       savedSignature.current = getResumeSignature(value);
+      if (hasNewImageFile && data?.resume?.personal_info?.image) {
+        const uploadedUrl = data.resume.personal_info.image;
+        setResumeData((current) => {
+          if (current.personal_info?.image !== value.personal_info.image) return current;
+          const next = {
+            ...current,
+            personal_info: { ...current.personal_info, image: uploadedUrl },
+          };
+          savedSignature.current = getResumeSignature(next);
+          return next;
+        });
+      }
       setSaveState("saved");
       if (notify) toast.success("Your changes are saved.");
       return true;
     } catch (error) {
+      const message = error.response?.data?.message || error.message || "Could not save your resume.";
       setSaveState("error");
-      if (notify) toast.error(error.response?.data?.message || "Could not save your resume.");
+      setSaveError(message);
+      if (notify) toast.error(message);
       return false;
     }
   }, [isPersisted, resumeId]);
@@ -219,7 +263,21 @@ export default function ResumeBuilder() {
           <label className="resume-title-wrap"><span className="sr-only">Resume title</span><input className="resume-title-input" value={resumeData.title || ""} onChange={(event) => updateResume("title", event.target.value)} aria-label="Resume title" /></label>
         </div>
         <div className="builder-topbar-right">
-          <span className={`save-status save-status-${saveState}`} aria-live="polite">{saveState === "saving" ? <><span className="save-spinner" /> Saving</> : saveState === "error" ? <><X size={13} /> Save failed</> : <><Check size={13} /> All changes saved</>}</span>
+          {saveState === "error" ? (
+            <button
+              type="button"
+              className="save-status save-status-error cursor-pointer border-0 bg-transparent p-0"
+              onClick={() => persistResume(resumeData, true)}
+              title={saveError || "Click to retry saving"}
+              aria-live="polite"
+            >
+              <X size={13} /> Save failed
+            </button>
+          ) : (
+            <span className={`save-status save-status-${saveState}`} aria-live="polite">
+              {saveState === "saving" ? <><span className="save-spinner" /> Saving</> : <><Check size={13} /> All changes saved</>}
+            </span>
+          )}
           <button className="builder-action secondary" type="button" onClick={shareResume} disabled={!resumeData.public} title={resumeData.public ? "Copy a share link" : "Make your resume public to share it"}><Share2 size={15} /><span>Share</span></button>
           <button className="builder-action secondary" type="button" onClick={toggleVisibility}><span className="visibility-icon">{resumeData.public ? <Eye size={15} /> : <EyeOff size={15} />}</span><span>{resumeData.public ? "Public" : "Private"}</span></button>
           <button className="builder-action primary" type="button" onClick={downloadResume}><Download size={15} /><span>Export PDF</span></button>
@@ -271,13 +329,13 @@ export default function ResumeBuilder() {
           <div className="builder-form-footer"><div className="builder-form-footer-left"><button type="button" className="builder-text-action" onClick={() => setActiveSectionId(orderedSections[Math.max(activeIndex - 1, 0)].id)} disabled={activeIndex === 0}><ArrowLeft size={15} /> Previous</button><span className="step-counter">{activeIndex + 1} of {orderedSections.length}</span></div><button type="button" className="button button-dark builder-next" onClick={() => setActiveSectionId(orderedSections[Math.min(activeIndex + 1, orderedSections.length - 1)].id)} disabled={activeIndex === orderedSections.length - 1}>{activeIndex === orderedSections.length - 1 ? "All set" : "Next section"}<ArrowDown className="next-arrow" size={15} /></button></div>
         </section>
 
-        <section className="builder-preview-panel no-print" aria-label="Resume preview">
-          <div className="builder-preview-toolbar">
+        <section className="builder-preview-panel" aria-label="Resume preview">
+          <div className="builder-preview-toolbar no-print">
             <div className="preview-mode-label"><Monitor size={15} /><span>Live preview</span><span className="live-dot" /></div>
             <div className="builder-preview-controls"><label className="sr-only" htmlFor="preview-scale">Preview text size</label><select id="preview-scale" value={fontScale} onChange={(event) => setFontScale(event.target.value)}><option value="compact">Compact</option><option value="comfortable">Comfortable</option><option value="large">Large text</option></select><span className="builder-tools"><TemplateSelector selectedTemplate={resumeData.template} onChange={(value) => updateResume("template", value)} /><ColorPicker selectedColor={resumeData.accent_color} onChange={(value) => updateResume("accent_color", value)} /></span></div>
           </div>
           <div className="builder-preview-scroll"><div className="builder-preview-document print-area"><ResumePreview data={resumeData} template={resumeData.template} accentColor={resumeData.accent_color} /></div></div>
-          <div className="preview-footnote"><span><Check size={13} /> Changes update as you type</span><span>A4 · PDF ready</span></div>
+          <div className="preview-footnote no-print"><span><Check size={13} /> Changes update as you type</span><span>A4 · PDF ready</span></div>
         </section>
       </div>
 

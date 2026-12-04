@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import { ArrowLeft, ArrowUpRight, Moon, Sun } from "lucide-react";
 import { Link } from "react-router-dom";
-import { resumeTemplates, TemplateCard, TemplateIntro } from "../components/home/TemplateGallery";
+import { TemplateCard, TemplateIntro } from "../components/home/TemplateGallery";
+import { resumeTemplates } from "../components/home/templatesData";
 
 const categories = ["All templates", "Traditional", "Contemporary", "Minimal", "Creative"];
 

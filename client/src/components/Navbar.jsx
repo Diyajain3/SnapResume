@@ -14,7 +14,7 @@ export default function Navbar() {
   };
 
   return (
-    <header className="workspace-header">
+    <header className="workspace-header no-print">
       <nav className="workspace-nav" aria-label="Workspace navigation">
         <Link className="brand-mark" to="/" aria-label="SnapResume home"><span className="brand-icon"><span /></span><span>snapresume<span className="brand-period">.</span></span></Link>
         <div className="workspace-nav-actions">

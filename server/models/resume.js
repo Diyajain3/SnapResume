@@ -84,11 +84,6 @@ const ResumeSchema = new mongoose.Schema(
         type: String,
         default: "",
       },
-
-      removeBackground: {
-        type: Boolean,
-        default: false,
-      },
     },
 
     experience: [

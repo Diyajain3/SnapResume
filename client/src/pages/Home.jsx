@@ -66,13 +66,16 @@ export default function Home() {
           <p>Skip the blank-page panic. Build something you&apos;re proud to send.</p>
         </div>
         <div className="process-list">
-          {process.map(({ title, body, icon: Icon }, index) => (
-            <article className="process-item" key={title}>
-              <div className="process-index">0{index + 1}</div>
-              <div className="process-icon"><Icon size={21} strokeWidth={1.7} /></div>
-              <div><h3>{title}</h3><p>{body}</p></div>
-            </article>
-          ))}
+          {process.map(({ title, body, icon }, index) => {
+            const Icon = icon;
+            return (
+              <article className="process-item" key={title}>
+                <div className="process-index">0{index + 1}</div>
+                <div className="process-icon"><Icon size={21} strokeWidth={1.7} /></div>
+                <div><h3>{title}</h3><p>{body}</p></div>
+              </article>
+            );
+          })}
         </div>
       </section>
 
@@ -84,12 +87,15 @@ export default function Home() {
           <h2 id="feature-heading">Everything you need.<br /><span>Nothing in your way.</span></h2>
         </div>
         <div className="feature-grid">
-          {features.map(({ title, body, icon: Icon, className }) => (
-            <article className={`feature-card ${className}`} key={title}>
-              <div className="feature-icon"><Icon size={20} /></div>
-              <div><h3>{title}</h3><p>{body}</p></div>
-            </article>
-          ))}
+          {features.map(({ title, body, icon, className }) => {
+            const Icon = icon;
+            return (
+              <article className={`feature-card ${className}`} key={title}>
+                <div className="feature-icon"><Icon size={20} /></div>
+                <div><h3>{title}</h3><p>{body}</p></div>
+              </article>
+            );
+          })}
         </div>
       </section>
 

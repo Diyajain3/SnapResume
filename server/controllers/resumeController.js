@@ -51,6 +51,7 @@ export const deleteResume = async (req, res) => {
       message: "Resume deleted successfully",
     });
   } catch (error) {
+    console.error("Delete Resume Backend Error:", error);
     return res.status(500).json({
       message: error.message,
     });
@@ -85,6 +86,7 @@ export const getResumeById = async (req, res) => {
       resume,
     });
   } catch (error) {
+    console.error("Get Resume Backend Error:", error);
     return res.status(500).json({
       message: error.message,
     });
@@ -113,6 +115,7 @@ export const getPublicResumeById = async (req, res) => {
       resume,
     });
   } catch (error) {
+    console.error("Get Resume Backend Error:", error);
     return res.status(500).json({
       message: error.message,
     });
@@ -131,10 +134,27 @@ export const updateResume = async (req, res) => {
     // convert JSON string to object
     let resumeDataCopy = typeof resumeData === "string"
       ? JSON.parse(resumeData)
-      : resumeData;
+      : { ...resumeData };
+
+    delete resumeDataCopy._id;
+    delete resumeDataCopy.userId;
+    delete resumeDataCopy.__v;
+    delete resumeDataCopy.createdAt;
+    delete resumeDataCopy.updatedAt;
+    delete resumeDataCopy.project;
 
     if (resumeDataCopy.personal_info) {
-      resumeDataCopy.personal_info.removeBackground = (removeBackground === "true" || removeBackground === true);
+      if (removeBackground !== undefined) {
+        resumeDataCopy.personal_info.removeBackground = (removeBackground === "true" || removeBackground === true);
+      }
+      if (!image && typeof resumeDataCopy.personal_info.image !== "string") {
+        const existingResume = await Resume.findOne({ userId, _id: resumeId }).select("personal_info.image");
+        if (existingResume?.personal_info?.image) {
+          resumeDataCopy.personal_info.image = existingResume.personal_info.image;
+        } else {
+          delete resumeDataCopy.personal_info.image;
+        }
+      }
     }
 
     // upload image if exists
@@ -198,6 +218,7 @@ export const updateResume = async (req, res) => {
       resume,
     });
   } catch (error) {
+    console.error("Update Resume Backend Error:", error);
     return res.status(500).json({
       message: error.message,
     });

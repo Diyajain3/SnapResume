@@ -173,10 +173,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 }
 
 @media print {
-  body { background: #fff; color: #111; }
-  body * { visibility: hidden; }
-  .print-area, .print-area * { visibility: visible; }
-  .print-area { position: absolute; left: 0; top: 0; width: 100%; }
+  @page { size: A4; margin: 0; }
+  html, body { width: 100%; height: auto !important; margin: 0 !important; padding: 0 !important; background: #fff !important; color: #111; overflow: visible !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .no-print { display: none !important; }
-  html, body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .workspace-shell, .resume-builder, .builder-workspace, .builder-preview-panel, .builder-preview-scroll, .builder-preview-document { display: block !important; width: 100% !important; max-width: none !important; min-height: 0 !important; height: auto !important; margin: 0 !important; padding: 0 !important; border: none !important; box-shadow: none !important; background: #fff !important; overflow: visible !important; }
+  .resume-builder[data-font-scale] .builder-preview-document #resume-preview { min-height: 0 !important; border: none !important; box-shadow: none !important; zoom: 1 !important; }
 }

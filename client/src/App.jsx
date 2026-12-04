@@ -17,28 +17,27 @@ import {Toaster} from 'react-hot-toast'
 const App = () => {
 
 const dispatch=useDispatch()
-  const getUserData=async()=>
-  {
-    const token=localStorage.getItem('token')
-    try{
-       if(token)
-       {
-        const {data}=await api.get('/api/users/data',{headers:{Authorization:token}})
-        if(data.user){
-          dispatch(login({token,user: data.user}))
+  useEffect(() => {
+    const getUserData = async () => {
+      const token = localStorage.getItem('token')
+      try {
+        if (token) {
+          const { data } = await api.get('/api/users/data', { headers: { Authorization: token } })
+          if (data.user) {
+            dispatch(login({ token, user: data.user }))
+          }
+          dispatch(setLoading(false))
+        } else {
+          dispatch(setLoading(false))
         }
+      } catch (error) {
         dispatch(setLoading(false))
-       }else{
-        dispatch(setLoading(false))
-       }
-    }catch(error)
-    {
-         dispatch(setLoading(false));
-         console.log(error.message)
+        console.log(error.message)
+      }
     }
-  }
 
-  useEffect(()=>{getUserData()},[])
+    getUserData()
+  }, [dispatch])
   const { user, loading } = useSelector((state) => state.auth)
 
   // Loader

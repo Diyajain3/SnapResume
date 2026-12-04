@@ -1,6 +1,7 @@
 import React from "react";
 import Title from "./Title";
 import { BookUserIcon, Star, CheckCircle2 } from "lucide-react";
+// eslint-disable-next-line no-unused-vars
 import { motion } from "framer-motion";
 
 const Testimonial = () => {

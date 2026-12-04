@@ -27,6 +27,12 @@ function Dashboard() {
 
   const navigate = useNavigate();
 
+  const normalizeResumes = (resumes) =>
+    resumes.map((r) => ({
+      ...r,
+      project: r.projects || r.project || [],
+    }));
+
   // ---------------- LOAD RESUMES ----------------
   const loadAllResumes = async () => {
     try {
@@ -35,11 +41,7 @@ function Dashboard() {
       });
 
       if (data.resumes) {
-        const normalized = data.resumes.map((r) => ({
-          ...r,
-          project: r.projects || r.project || [],
-        }));
-        setAllResumes(normalized);
+        setAllResumes(normalizeResumes(data.resumes));
       }
     } catch (error) {
       toast.error(error?.response?.data?.message || "Failed to load resumes");
@@ -47,8 +49,30 @@ function Dashboard() {
   };
 
   useEffect(() => {
-    loadAllResumes();
-  }, []);
+    let cancelled = false;
+
+    const fetchResumes = async () => {
+      try {
+        const { data } = await api.get("/api/users/resumes", {
+          headers: { Authorization: token },
+        });
+
+        if (!cancelled && data.resumes) {
+          setAllResumes(normalizeResumes(data.resumes));
+        }
+      } catch (error) {
+        if (!cancelled) {
+          toast.error(error?.response?.data?.message || "Failed to load resumes");
+        }
+      }
+    };
+
+    fetchResumes();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [token]);
 
   // ---------------- CREATE ----------------
   const createResume = async (event) => {
@@ -128,7 +152,6 @@ function Dashboard() {
 
       const { data } = await api.put("/api/resumes/update", formData, {
         headers: {
-          "Content-Type": "multipart/form-data",
           Authorization: token,
         },
       });

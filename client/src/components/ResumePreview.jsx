@@ -37,49 +37,23 @@ const ResumePreview = ({ data, template, accentColor, className = "" }) => {
             html,
             body {
               width: 100%;
-              height: auto;
-              overflow: visible;
-              background: white;
-            }
-            
-            /* Hide non-print areas completely so they don't take layout space */
-            .no-print,
-            #root > div > div:first-child,
-            .lg\\:col-span-5,
-            .absolute.top-2.right-2 {
-              display: none !important;
-            }
-            
-            /* Reset grids and layout containers to block elements */
-            .max-w-7xl,
-            .grid,
-            .lg\\:col-span-7 {
-              display: block !important;
-              width: 100% !important;
-              max-width: 100% !important;
+              height: auto !important;
               margin: 0 !important;
               padding: 0 !important;
-              border: none !important;
-              box-shadow: none !important;
+              overflow: visible !important;
+              background: white !important;
             }
 
-            body * {
-              visibility: hidden;
+            .no-print {
+              display: none !important;
             }
-            
-            #resume-preview,
-            #resume-preview * {
-              visibility: visible;
-            }
-            
+
             #resume-preview {
-              position: absolute;
-              left: 0;
-              top: 0;
+              position: static !important;
               width: 100% !important;
-              height: auto;
-              margin: 0;
-              padding: 0;
+              height: auto !important;
+              margin: 0 !important;
+              padding: 0 !important;
               box-shadow: none !important;
               border: none !important;
             }

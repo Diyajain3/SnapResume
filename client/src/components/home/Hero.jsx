@@ -1,42 +1,42 @@
 import React, { useState } from "react";
+// eslint-disable-next-line no-unused-vars
 import { motion, AnimatePresence } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import ParticleBackground from "./Glitter";
 import { useSelector } from "react-redux";
+
+const Logo = () => (
+  <div className="flex items-center gap-2 cursor-pointer">
+    <svg
+      width="32"
+      height="32"
+      viewBox="0 0 40 40"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <path
+        d="M10 6C10 4.89543 10.8954 4 12 4H22L30 12V34C30 35.1046 29.1046 36 28 36H12C10.8954 36 10 35.1046 10 34V6Z"
+        fill="#4338ca"
+      />
+      <path d="M22 4V12H30L22 4Z" fill="#a5b4fc" />
+      <path d="M19 16L15 23H20L19 30L23 23H18L19 16Z" fill="white" />
+      <path
+        d="M30 4L31.5 7L35 8.5L31.5 10L30 13L28.5 10L25 8.5L28.5 7L30 4Z"
+        fill="#fbbf24"
+      />
+    </svg>
+
+    <span className="font-bold text-xl tracking-tight text-black select-none">
+      Snap Resume
+    </span>
+  </div>
+);
 
 const Hero = () => {
   const { user } = useSelector((state) => state.auth);
   const [menuOpen, setMenuOpen] = useState(false);
 
   const navigate = useNavigate();
-
-  // Logo Component
-  const Logo = () => (
-    <div className="flex items-center gap-2 cursor-pointer">
-      <svg
-        width="32"
-        height="32"
-        viewBox="0 0 40 40"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-      >
-        <path
-          d="M10 6C10 4.89543 10.8954 4 12 4H22L30 12V34C30 35.1046 29.1046 36 28 36H12C10.8954 36 10 35.1046 10 34V6Z"
-          fill="#4338ca"
-        />
-        <path d="M22 4V12H30L22 4Z" fill="#a5b4fc" />
-        <path d="M19 16L15 23H20L19 30L23 23H18L19 16Z" fill="white" />
-        <path
-          d="M30 4L31.5 7L35 8.5L31.5 10L30 13L28.5 10L25 8.5L28.5 7L30 4Z"
-          fill="#fbbf24"
-        />
-      </svg>
-
-      <span className="font-bold text-xl tracking-tight text-black select-none">
-        Snap Resume
-      </span>
-    </div>
-  );
 
   // Animation Variants
   const containerVariants = {
