@@ -14,15 +14,6 @@ import pdfToText from "react-pdftotext";
 import toast from "react-hot-toast";
 
 function Dashboard() {
-  const colors = [
-    "#4f46e5",
-    "#059669",
-    "#e11d48",
-    "#7c3aed",
-    "#2563eb",
-    "#db2777",
-  ];
-
   const { token } = useSelector((state) => state.auth);
   const [allResumes, setAllResumes] = useState([]);
 
@@ -177,77 +168,34 @@ function Dashboard() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-8">
+    <main className="dashboard-page">
+      <section className="dashboard-heading">
+        <div>
+          <span className="eyebrow">YOUR RESUME STUDIO</span>
+          <h1>Your workspace.</h1>
+          <p>Keep your story up to date, and ready for the next opportunity.</p>
+        </div>
+        <div className="dashboard-actions">
+          <button type="button" className="dashboard-create-button" onClick={() => setShowCreateResume(true)}><PlusIcon size={17} /> Create a resume</button>
+          <button type="button" className="dashboard-upload-button" onClick={() => setShowUploadResume(true)}><UploadCloudIcon size={16} /> Upload a PDF</button>
+        </div>
+      </section>
 
-      <p className="text-2xl font-medium mb-6 bg-linear-to-r from-purple-600 to-indigo-700 bg-clip-text text-transparent sm:hidden">
-        Welcome
-      </p>
-
-      {/* CREATE + UPLOAD */}
-      <div className="flex gap-4">
-        <button
-          onClick={() => setShowCreateResume(true)}
-          className="w-full sm:max-w-36 h-48 flex flex-col items-center justify-center border-dashed border rounded-lg"
-        >
-          <PlusIcon />
-          <p>Create Resume</p>
-        </button>
-
-        <button
-          onClick={() => setShowUploadResume(true)}
-          className="w-full sm:max-w-36 h-48 flex flex-col items-center justify-center border-dashed border rounded-lg"
-        >
-          <UploadCloudIcon />
-          <p>Upload</p>
-        </button>
-      </div>
-
-      <hr className="my-6" />
-
-      {/* RESUME GRID */}
-      <div className="grid grid-cols-2 sm:flex flex-wrap gap-4">
-        {allResumes.map((resume, index) => {
-          const baseColor = colors[index % colors.length];
-
-          return (
-            <div
-              key={resume._id}
-              onClick={() => navigate(`/app/builder/${resume._id}`)}
-              className="relative w-full sm:max-w-36 h-48 flex flex-col items-center justify-center rounded-lg border group cursor-pointer overflow-hidden"
-              style={{
-                background: `linear-gradient(135deg, ${baseColor}10, ${baseColor}40)`,
-                borderColor: baseColor + "40",
-              }}
-            >
-              <FilePenLineIcon style={{ color: baseColor }} />
-
-              <p style={{ color: baseColor }}>{resume.title}</p>
-
-              <p className="absolute bottom-2 text-[10px]">
-                Updated {new Date(resume.updatedAt).toLocaleDateString()}
-              </p>
-
-              {/* ACTIONS */}
-              <div
-                onClick={(e) => e.stopPropagation()}
-                className="absolute left-2 top-2 flex flex-col gap-2 opacity-0 group-hover:opacity-100"
-              >
-                <button
-                  onClick={() => {
-                    setEditResumeId(resume._id);
-                    setTitle(resume.title);
-                  }}
-                >
-                  <Pencil className="size-4" />
-                </button>
-
-                <button onClick={() => deleteResume(resume._id)}>
-                  <Trash2 className="size-4" />
-                </button>
-              </div>
+      <div className="dashboard-resume-grid">
+        {allResumes.length === 0 && <div className="dashboard-empty"><FilePenLineIcon size={22} /><strong>Your first resume starts here.</strong><span>Create a new draft or bring in a PDF you already have.</span></div>}
+        {allResumes.map((resume) => (
+          <article className="dashboard-resume-card" key={resume._id}>
+            <button className="dashboard-resume-open" type="button" onClick={() => navigate(`/app/builder/${resume._id}`)} aria-label={`Edit ${resume.title}`}>
+              <span className="dashboard-card-icon"><FilePenLineIcon size={20} /></span>
+              <strong>{resume.title || "Untitled resume"}</strong>
+              <span className="dashboard-resume-date">Updated {new Date(resume.updatedAt).toLocaleDateString()}</span>
+            </button>
+            <div className="dashboard-card-actions">
+              <button type="button" aria-label={`Rename ${resume.title}`} onClick={() => { setEditResumeId(resume._id); setTitle(resume.title); }}><Pencil size={14} /></button>
+              <button type="button" aria-label={`Delete ${resume.title}`} onClick={() => deleteResume(resume._id)}><Trash2 size={14} /></button>
             </div>
-          );
-        })}
+          </article>
+        ))}
       </div>
 
       {showCreateResume && (
@@ -389,7 +337,7 @@ function Dashboard() {
           </div>
         </form>
       )}
-    </div>
+    </main>
   );
 }
 

@@ -20,7 +20,7 @@ const Layout = () => {
 
   // If logged in
   return (
-    <div className='min-h-screen bg-gray-50'>
+    <div className='workspace-shell min-h-screen'>
       <Navbar />
       <Outlet />
     </div>

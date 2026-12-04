@@ -4,7 +4,7 @@ import ClassicTemplate from "./templates/ClassicTemplate";
 import MinimalTemplate from "./templates/MinimalTemplate";
 import MinimalImageTemplate from "./templates/MinimalImageTemplate";
 
-const ResumePreview = ({ data, template, accentColor, classes = "" }) => {
+const ResumePreview = ({ data, template, accentColor, className = "" }) => {
   const renderTemplate = () => {
     switch (template) {
       case "modern":
@@ -22,7 +22,7 @@ const ResumePreview = ({ data, template, accentColor, classes = "" }) => {
       <div
         id="resume-preview"
         className={
-          "border border-gray-200 print:shadow-none print:border-none" + classes
+          `border border-gray-200 print:shadow-none print:border-none ${className}`
         }
       >
         {renderTemplate()}
@@ -30,7 +30,7 @@ const ResumePreview = ({ data, template, accentColor, classes = "" }) => {
       <style>
         {`
           @page {
-            size: letter;
+            size: A4;
             margin: 0;
           }
           @media print {

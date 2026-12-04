@@ -79,6 +79,7 @@ const ProjectForm = ({ data = [], onChange }) => {
 
               <input
                 type="text"
+                aria-label={`Project name ${index + 1}`}
                 placeholder="Project Name"
                 value={project.name || ""}
                 onChange={(e) =>
@@ -89,6 +90,7 @@ const ProjectForm = ({ data = [], onChange }) => {
 
               <input
                 type="text"
+                aria-label={`Project type ${index + 1}`}
                 placeholder="Type"
                 value={project.type || ""}
                 onChange={(e) =>
@@ -98,6 +100,7 @@ const ProjectForm = ({ data = [], onChange }) => {
               />
 
               <textarea
+                aria-label={`Description for project ${index + 1}`}
                 placeholder="Description"
                 value={project.description || ""}
                 onChange={(e) =>

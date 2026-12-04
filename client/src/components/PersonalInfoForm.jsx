@@ -52,7 +52,7 @@ const PersonalInfoForm = ({
           {imagePreview ? (
             <img
               src={imagePreview}
-              alt="User"
+              alt="Profile photo preview"
               className="w-16 h-16 rounded-full object-cover mt-5 ring ring-slate-300 hover:opacity-80"
             />
           ) : (
@@ -103,12 +103,12 @@ const PersonalInfoForm = ({
           const Icon=field.icon;
           return(
             <div key={field.key} className="space-y-1 mt-5">
-                   <label className="flex items-center gap-2 text-sm font-medium text-gray-600">
+                   <label htmlFor={field.key} className="flex items-center gap-2 text-sm font-medium text-gray-600">
                     <Icon className="size-4"></Icon>
                     {field.label}
                     {field.required && <span className="text-red-500">*</span>}
                    </label>
-                   <input type={field.type} value={data[field.key] || ""} placeholder={`Enter your ${field.label.toLowerCase()}`} onChange={(e)=> handleChange(field.key, e.target.value)} className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring focus:ring-blue-500 focus:border-blue-500 outline-none transition-colors text-sm"
+                   <input id={field.key} type={field.type} value={data[field.key] || ""} placeholder={`Enter your ${field.label.toLowerCase()}`} onChange={(e)=> handleChange(field.key, e.target.value)} className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring focus:ring-blue-500 focus:border-blue-500 outline-none transition-colors text-sm"
                    required={field.required} />
               </div>
 

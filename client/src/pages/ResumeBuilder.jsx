@@ -1,406 +1,288 @@
-import React, { useEffect, useState } from "react";
-import { useParams, Link } from "react-router-dom";
-import { dummyResumeData } from "../assets/assets";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { toast } from "react-hot-toast";
 import {
-  ArrowLeftIcon,
-  User,
-  FileText,
-  Briefcase,
-  GraduationCap,
-  FolderIcon,
-  Sparkles,
-  ChevronLeft,
-  ChevronRight,
-  Share2Icon,
-  EyeOffIcon,
-  EyeIcon,
-  DownloadIcon,
+  ArrowDown, ArrowLeft, ArrowUp, Check, ChevronDown, Download, Eye, EyeOff,
+  FileText, GripVertical, Monitor, Share2, Smartphone, Sparkles, X,
 } from "lucide-react";
+import { dummyResumeData } from "../assets/assets";
 import PersonalInfoForm from "../components/PersonalInfoForm";
-import ResumePreview from "../components/ResumePreview";
-import TemplateSelector from "../components/TemplateSelector";
-import ColorPicker from "../components/ColorPicker";
 import ProfessionalSummaryForm from "../components/ProfessionalSummaryForm";
 import ExperienceForm from "../components/ExperienceForm";
 import EducationForm from "../components/EducationForm";
 import ProjectForm from "../components/ProjectForm";
 import SkillsForm from "../components/SkillsForm";
+import ResumePreview from "../components/ResumePreview";
+import TemplateSelector from "../components/TemplateSelector";
+import ColorPicker from "../components/ColorPicker";
 import api from "../configs/api";
-import { useSelector } from "react-redux";
 
-const ResumeBuilder = () => {
+const sections = [
+  { id: "personal", label: "Personal", title: "Personal details", description: "Start with the details that help people find you." },
+  { id: "summary", label: "Summary", title: "Professional summary", description: "A short introduction to the work you do best." },
+  { id: "experience", label: "Experience", title: "Work experience", description: "Focus on the impact you made, not just the tasks you had." },
+  { id: "education", label: "Education", title: "Education", description: "Add your education, training, and relevant credentials." },
+  { id: "projects", label: "Projects", title: "Selected projects", description: "Show the work that gives your experience a little more color." },
+  { id: "skills", label: "Skills", title: "Skills", description: "Choose the skills most relevant to your next move." },
+];
+
+const emptyResume = {
+  _id: "", title: "Untitled resume", personal_info: { removeBackground: false },
+  professional_summary: "", experience: [], education: [], project: [], skills: [],
+  template: "classic", accent_color: "#3f5de7", public: false,
+};
+
+const getResumeSignature = (resume) => JSON.stringify({
+  ...resume,
+  personal_info: {
+    ...resume.personal_info,
+    image: resume.personal_info?.image instanceof File
+      ? { name: resume.personal_info.image.name, size: resume.personal_info.image.size, modified: resume.personal_info.image.lastModified }
+      : resume.personal_info?.image,
+  },
+});
+
+export default function ResumeBuilder() {
   const { resumeId } = useParams();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [resumeData, setResumeData] = useState(emptyResume);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isReady, setIsReady] = useState(false);
+  const [isPersisted, setIsPersisted] = useState(false);
+  const [saveState, setSaveState] = useState("saved");
+  const [activeSectionId, setActiveSectionId] = useState("personal");
+  const [sectionOrder, setSectionOrder] = useState(sections.map((section) => section.id));
+  const [draggedSection, setDraggedSection] = useState(null);
+  const [isMobilePreviewOpen, setIsMobilePreviewOpen] = useState(false);
+  const [fontScale, setFontScale] = useState("comfortable");
+  const savedSignature = useRef("");
 
-  const { token } = useSelector((state) => state.auth);
+  const orderedSections = useMemo(() => sectionOrder.map((id) => sections.find((section) => section.id === id)).filter(Boolean), [sectionOrder]);
+  const activeSection = orderedSections.find((section) => section.id === activeSectionId) || orderedSections[0];
+  const activeIndex = orderedSections.findIndex((section) => section.id === activeSection.id);
 
-  const [resumeData, setResumeData] = useState({
-    _id: "",
-    title: "",
-    personal_info: {
-      removeBackground: false,
-    },
-    professional_summary: "",
-    experience: [],
-    education: [],
-    project: [],
-    skills: [],
-    template: "classic",
-    accent_color: "#3B82F6",
-    public: false,
-  });
-
-  const [activeSectionIndex, setActiveSectionIndex] = useState(0);
-
-  const loadExistingResume = async () => {
+  const loadExistingResume = useCallback(async () => {
+    setIsLoading(true);
     try {
       const { data } = await api.get(`/api/resumes/get/${resumeId}`);
-      if (data.resume) {
-        const resume = data.resume;
-        resume.project = resume.projects || resume.project || [];
-        resume.experience = resume.experience || [];
-        resume.education = resume.education || [];
-        resume.skills = resume.skills || [];
-        resume.personal_info = resume.personal_info || { removeBackground: false };
-        setResumeData(resume);
-        document.title = resume.title;
-        return;
-      }
-    } catch (error) {
-      console.log("Could not load from API, trying dummy data...", error.message);
-    }
-
-    const resume = dummyResumeData.find((resume) => resume._id === resumeId);
-    if (resume) {
-      const resumeCopy = { ...resume };
-      resumeCopy.project = resumeCopy.projects || resumeCopy.project || [];
-      resumeCopy.experience = resumeCopy.experience || [];
-      resumeCopy.education = resumeCopy.education || [];
-      resumeCopy.skills = resumeCopy.skills || [];
-      resumeCopy.personal_info = resumeCopy.personal_info || { removeBackground: false };
-      setResumeData(resumeCopy);
-      document.title = resumeCopy.title;
-    }
-  };
-
-  const saveResume = async () => {
-    try {
-      const preparedData = {
-        ...resumeData,
-        projects: resumeData.project,
+      if (!data.resume) throw new Error("Resume not found.");
+      const normalized = {
+        ...emptyResume,
+        ...data.resume,
+        personal_info: data.resume.personal_info || { removeBackground: false },
+        project: data.resume.projects || data.resume.project || [],
+        experience: data.resume.experience || [],
+        education: data.resume.education || [],
+        skills: data.resume.skills || [],
+        template: location.state?.template || data.resume.template || "classic",
       };
-
-      const formData = new FormData();
-      formData.append("resumeId", resumeId);
-      formData.append("resumeData", JSON.stringify(preparedData));
-      formData.append(
-        "removeBackground",
-        resumeData.personal_info?.removeBackground === true ? "true" : "false"
-      );
-
-      // Check if image is a File object (newly uploaded)
-      if (
-        resumeData.personal_info?.image &&
-        typeof resumeData.personal_info.image === "object" &&
-        resumeData.personal_info.image instanceof File
-      ) {
-        formData.append("file", resumeData.personal_info.image);
-      }
-
-      const { data } = await api.put("/api/resumes/update", formData, {
-        headers: {
-          "Content-Type": "multipart/form-data",
-        },
-      });
-
-      if (data.resume) {
-        const resume = data.resume;
-        resume.project = resume.projects || resume.project || [];
-        resume.personal_info = resume.personal_info || { removeBackground: false };
-        setResumeData(resume);
-        alert("Saved successfully!");
-      }
+      setResumeData(normalized);
+      setIsPersisted(true);
+      savedSignature.current = getResumeSignature(normalized);
+      document.title = `${normalized.title || "Resume"} · SnapResume`;
+      setIsReady(true);
     } catch (error) {
-      console.error("Error saving resume:", error.message);
-      alert(error.response?.data?.message || "Failed to save resume");
+      const fallback = dummyResumeData.find((resume) => resume._id === resumeId);
+      if (fallback) {
+        const normalized = {
+          ...emptyResume, ...fallback,
+          project: fallback.projects || fallback.project || [],
+          template: location.state?.template || fallback.template || "classic",
+        };
+        setResumeData(normalized);
+        setIsPersisted(false);
+        savedSignature.current = getResumeSignature(normalized);
+        setIsReady(true);
+      } else {
+        toast.error(error.response?.data?.message || error.message || "Could not load this resume.");
+        navigate("/app", { replace: true });
+      }
+    } finally {
+      setIsLoading(false);
     }
-  };
+  }, [location.state, navigate, resumeId]);
 
   useEffect(() => {
     loadExistingResume();
-  }, []);
+  }, [loadExistingResume]);
 
-  const sections = [
-    { id: "personal", name: "Personal Info", icon: User },
-    { id: "summary", name: "Summary", icon: FileText },
-    { id: "experience", name: "Experience", icon: Briefcase },
-    { id: "education", name: "Education", icon: GraduationCap },
-    { id: "projects", name: "Projects", icon: FolderIcon },
-    { id: "skills", name: "Skills", icon: Sparkles },
-  ];
+  const persistResume = useCallback(async (value, notify = false) => {
+    if (!isPersisted) {
+      if (notify) toast.error("This sample resume is read-only. Create a new resume to save your changes.");
+      return false;
+    }
 
-  const activeSection = sections[activeSectionIndex];
-
-  const changeResumeVisibility = async () => {
+    setSaveState("saving");
     try {
-      const updatedPublic = !resumeData.public;
-      const updatedResume = { ...resumeData, public: updatedPublic };
-      
-      setResumeData(updatedResume);
-
-      const preparedData = {
-        ...updatedResume,
-        projects: updatedResume.project
-      };
-
+      const preparedData = { ...value, projects: value.project || [] };
       const formData = new FormData();
       formData.append("resumeId", resumeId);
       formData.append("resumeData", JSON.stringify(preparedData));
-      formData.append("removeBackground", updatedResume.personal_info?.removeBackground ? "true" : "false");
-      if (updatedResume.personal_info?.image && typeof updatedResume.personal_info.image === 'object') {
-        formData.append("image", updatedResume.personal_info.image);
-      }
-
-      await api.put("/api/resumes/update", formData, {
-        headers: {
-          "Content-Type": "multipart/form-data"
-        }
-      });
+      formData.append("removeBackground", value.personal_info?.removeBackground === true ? "true" : "false");
+      if (value.personal_info?.image instanceof File) formData.append("file", value.personal_info.image);
+      await api.put("/api/resumes/update", formData, { headers: { "Content-Type": "multipart/form-data" } });
+      savedSignature.current = getResumeSignature(value);
+      setSaveState("saved");
+      if (notify) toast.success("Your changes are saved.");
+      return true;
     } catch (error) {
-      console.error("Error updating visibility:", error.message);
-      alert(error.response?.data?.message || "Failed to update resume visibility");
+      setSaveState("error");
+      if (notify) toast.error(error.response?.data?.message || "Could not save your resume.");
+      return false;
+    }
+  }, [isPersisted, resumeId]);
+
+  useEffect(() => {
+    if (!isReady || !isPersisted) return undefined;
+    const signature = getResumeSignature(resumeData);
+    if (signature === savedSignature.current) return undefined;
+    const timer = window.setTimeout(() => {
+      if (getResumeSignature(resumeData) !== savedSignature.current) persistResume(resumeData);
+    }, 850);
+    return () => window.clearTimeout(timer);
+  }, [isReady, isPersisted, persistResume, resumeData]);
+
+  useEffect(() => {
+    if (!isMobilePreviewOpen) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") setIsMobilePreviewOpen(false);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isMobilePreviewOpen]);
+
+  const updateResume = (field, value) => setResumeData((current) => ({ ...current, [field]: value }));
+  const updatePersonalInfo = (value) => setResumeData((current) => ({ ...current, personal_info: { ...current.personal_info, ...value } }));
+
+  const moveSection = (fromId, toId) => {
+    if (!fromId || !toId || fromId === toId) return;
+    setSectionOrder((current) => {
+      const next = [...current];
+      const fromIndex = next.indexOf(fromId);
+      const toIndex = next.indexOf(toId);
+      if (fromIndex < 0 || toIndex < 0) return current;
+      next.splice(fromIndex, 1);
+      next.splice(toIndex, 0, fromId);
+      return next;
+    });
+  };
+
+  const nudgeSection = (direction) => {
+    const nextIndex = activeIndex + direction;
+    if (nextIndex < 0 || nextIndex >= orderedSections.length) return;
+    moveSection(activeSectionId, orderedSections[nextIndex].id);
+  };
+
+  const toggleVisibility = async () => {
+    const updated = { ...resumeData, public: !resumeData.public };
+    setResumeData(updated);
+    const saved = await persistResume(updated);
+    if (saved) toast.success(updated.public ? "Your resume is now public." : "Your resume is now private.");
+  };
+
+  const shareResume = async () => {
+    const url = `${window.location.origin}/view/${resumeId}`;
+    try {
+      if (navigator.share) await navigator.share({ title: resumeData.title || "My resume", url });
+      else {
+        await navigator.clipboard.writeText(url);
+        toast.success("Public link copied.");
+      }
+    } catch (error) {
+      if (error.name !== "AbortError") toast.error("Could not share this link.");
     }
   };
 
-  const handleShare = () => {
-    const frontendUrl = window.location.href.split("/app/")[0];
-    const resumeUrl = frontendUrl + "/view/" + resumeId;
-    if (navigator.share) {
-      navigator.share({ url: resumeUrl, text: "My Resume" });
-    } else {
-      navigator.clipboard
-        .writeText(resumeUrl)
-        .then(() => {
-          alert("Link copied to clipboard!");
-        })
-        .catch((err) => {
-          console.error("Failed to copy link: ", err);
-          alert("Failed to copy link. Please copy manually: " + resumeUrl);
-        });
+  const downloadResume = () => window.print();
+
+  const renderActiveForm = () => {
+    switch (activeSection.id) {
+      case "summary": return <ProfessionalSummaryForm data={resumeData.professional_summary} onChange={(value) => updateResume("professional_summary", value)} setResumeData={setResumeData} />;
+      case "experience": return <ExperienceForm data={resumeData.experience} onChange={(value) => updateResume("experience", value)} />;
+      case "education": return <EducationForm data={resumeData.education} onChange={(value) => updateResume("education", value)} />;
+      case "projects": return <ProjectForm data={resumeData.project} onChange={(value) => updateResume("project", value)} />;
+      case "skills": return <SkillsForm data={resumeData.skills} onChange={(value) => updateResume("skills", value)} />;
+      default: return <PersonalInfoForm data={resumeData.personal_info} onChange={updatePersonalInfo} />;
     }
   };
 
-  const downloadResume = () => {
-    window.print();
-  };
+  if (isLoading) return <main className="builder-loading" aria-live="polite">Opening your resume…</main>;
 
   return (
-    <div>
-      <div className="max-w-7xl mx-auto px-4 py-6 no-print">
-        <Link
-          to={"/app"}
-          className="inline-flex gap-2 items-center text-slate-500 hover:text-slate-700 transition-all"
-        >
-          <ArrowLeftIcon className="size-4 mt-5px" /> Back to Dashboard
-        </Link>
-      </div>
-
-      <div className="max-w-7xl mx-auto px-4 pb-8">
-        <div className="grid lg:grid-cols-12 gap-8">
-          {/*Left form panel*/}
-          <div className="relative lg:col-span-5 rounded-lg overflow-hidden no-print">
-            <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 pt-1">
-              {/*progress bar using activeSectionIndex */}
-              <hr className="absolute top-0 left-0 right-0 border-2 border-gray-200" />
-              <hr
-                className="absolute top-0 left-0 border-none h-1 bg-gradient-to-r from-green-500 to-green-600 transition-all duration-2000"
-                style={{
-                  width: `${(activeSectionIndex * 100) / (sections.length - 1)}%`,
-                }}
-              />
-
-              {/*section navigation*/}
-              <div className="flex justify-between items-center mb-6 border-b border-gray-300 py-1">
-                <div className="flex items-center gap-2">
-                  <TemplateSelector
-                    selectedTemplate={resumeData.template}
-                    onChange={(template) =>
-                      setResumeData((prev) => ({ ...prev, template }))
-                    }
-                  />
-                  <ColorPicker
-                    selectedColor={resumeData.accent_color}
-                    onChange={(color) =>
-                      setResumeData((prev) => ({ ...prev, accent_color: color }))
-                    }
-                  />
-                </div>
-                <div className="flex items-center">
-                  {activeSectionIndex != 0 && (
-                    <button
-                      className="flex items-center gap-1 p-3 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-50 transition-all"
-                      disabled={activeSectionIndex === 0}
-                      onClick={() =>
-                        setActiveSectionIndex((prev) => Math.max(prev - 1, 0))
-                      }
-                    >
-                      <ChevronLeft className="size-4" />
-                      Previous
-                    </button>
-                  )}
-                  <button
-                    className={`flex items-center gap-1 p-3 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-50 transition-all ${
-                      activeSectionIndex === sections.length - 1 &&
-                      "cursor-not-allowed opacity-50"
-                    }`}
-                    disabled={activeSectionIndex === sections.length - 1}
-                    onClick={() =>
-                      setActiveSectionIndex((prev) =>
-                        Math.min(prev + 1, sections.length - 1)
-                      )
-                    }
-                  >
-                    Next <ChevronRight className="size-4" />
-                  </button>
-                </div>
-              </div>
-
-              {/*formContent*/}
-              <div className="space-y-6">
-                {activeSection.id === "personal" && (
-                  <PersonalInfoForm
-                    data={resumeData.personal_info}
-                    onChange={(data) =>
-                      setResumeData((prev) => ({
-                        ...prev,
-                        personal_info: {
-                          ...prev.personal_info,
-                          ...data,
-                        },
-                      }))
-                    }
-                  />
-                )}
-                {activeSection.id === "summary" && (
-                  <ProfessionalSummaryForm
-                    data={resumeData.professional_summary}
-                    onChange={(data) =>
-                      setResumeData((prev) => ({
-                        ...prev,
-                        professional_summary: data,
-                      }))
-                    }
-                    setResumeData={setResumeData}
-                  />
-                )}
-                {activeSection.id === "experience" && (
-                  <ExperienceForm
-                    data={resumeData.experience}
-                    onChange={(data) =>
-                      setResumeData((prev) => ({
-                        ...prev,
-                        experience: data,
-                      }))
-                    }
-                  />
-                )}
-                {activeSection.id === "education" && (
-                  <EducationForm
-                    data={resumeData.education}
-                    onChange={(data) =>
-                      setResumeData((prev) => ({
-                        ...prev,
-                        education: data,
-                      }))
-                    }
-                  />
-                )}
-                {activeSection.id === "projects" && (
-                  <ProjectForm
-                    data={resumeData.project}
-                    onChange={(data) =>
-                      setResumeData((prev) => ({
-                        ...prev,
-                        project: data,
-                      }))
-                    }
-                  />
-                )}
-                {activeSection.id === "skills" && (
-                  <SkillsForm
-                    data={resumeData.skills}
-                    onChange={(data) =>
-                      setResumeData((prev) => ({
-                        ...prev,
-                        skills: data,
-                      }))
-                    }
-                  />
-                )}
-              </div>
-              <button
-                onClick={saveResume}
-                className="w-full bg-gradient-to-br from-green-100 to-green-200 ring-green-300 text-green-600 ring hover:ring-green-400 transition-all mt-6 rounded p-2 font-semibold"
-              >
-                Save Changes
-              </button>
-            </div>
-          </div>
-
-          {/*right panel-preview*/}
-<div className="lg:col-span-7 max-lg:mt-6">
-
-  <div className="relative w-full  print:p-0 print:shadow-none">
-
-    {/* ✅ TOP RIGHT BUTTONS */}
-    <div className="absolute top-2 right-2 flex gap-2 z-10 print:hidden">
-
-      {resumeData.public && (
-        <button
-          onClick={handleShare}
-          className="flex items-center p-2 px-3 gap-1 text-xs bg-gradient-to-br from-blue-100 to-blue-200 text-blue-600 rounded-lg hover:shadow"
-        >
-          <Share2Icon className="size-4" />
-          Share
-        </button>
-      )}
-
-      <button
-        onClick={changeResumeVisibility}
-        className="flex items-center p-2 px-3 gap-1 text-xs bg-gradient-to-br from-purple-100 to-purple-200 text-purple-600 rounded-lg hover:shadow"
-      >
-        {resumeData.public ? (
-          <EyeIcon className="size-4" />
-        ) : (
-          <EyeOffIcon className="size-4" />
-        )}
-        {resumeData.public ? "Public" : "Private"}
-      </button>
-
-      <button
-        onClick={downloadResume}
-        className="flex items-center p-2 px-3 gap-1 text-xs bg-gradient-to-br from-green-100 to-green-200 text-green-600 rounded-lg hover:shadow"
-      >
-        <DownloadIcon className="size-4" />
-        Download
-      </button>
-
-    </div>
-
-    {/* RESUME PREVIEW */}
-    <div className="print-area">
-  <ResumePreview
-    data={resumeData}
-    template={resumeData.template}
-    accentColor={resumeData.accent_color}
-  />
-</div>
-
-  </div>
-</div>
+    <main className="resume-builder" data-font-scale={fontScale}>
+      <header className="builder-topbar no-print">
+        <div className="builder-topbar-left">
+          <button className="icon-button" type="button" onClick={() => navigate("/app")} aria-label="Back to resumes"><ArrowLeft size={18} /></button>
+          <div className="builder-brand"><span className="builder-brand-icon"><FileText size={17} /></span><span>snapresume<span className="brand-period">.</span></span></div>
+          <span className="builder-divider" />
+          <label className="resume-title-wrap"><span className="sr-only">Resume title</span><input className="resume-title-input" value={resumeData.title || ""} onChange={(event) => updateResume("title", event.target.value)} aria-label="Resume title" /></label>
         </div>
-      </div>
-    </div>
-  );
-};
+        <div className="builder-topbar-right">
+          <span className={`save-status save-status-${saveState}`} aria-live="polite">{saveState === "saving" ? <><span className="save-spinner" /> Saving</> : saveState === "error" ? <><X size={13} /> Save failed</> : <><Check size={13} /> All changes saved</>}</span>
+          <button className="builder-action secondary" type="button" onClick={shareResume} disabled={!resumeData.public} title={resumeData.public ? "Copy a share link" : "Make your resume public to share it"}><Share2 size={15} /><span>Share</span></button>
+          <button className="builder-action secondary" type="button" onClick={toggleVisibility}><span className="visibility-icon">{resumeData.public ? <Eye size={15} /> : <EyeOff size={15} />}</span><span>{resumeData.public ? "Public" : "Private"}</span></button>
+          <button className="builder-action primary" type="button" onClick={downloadResume}><Download size={15} /><span>Export PDF</span></button>
+        </div>
+      </header>
 
-export default ResumeBuilder;
+      <div className="builder-workspace">
+        <aside className="builder-sidebar no-print" aria-label="Resume editor controls">
+          <div className="builder-sidebar-head">
+            <span className="eyebrow">YOUR RESUME</span>
+            <h1>Make it<br /><em>yours.</em></h1>
+            <p>Your progress saves as you go.</p>
+          </div>
+          <div className="section-order-note"><GripVertical size={13} /> Drag to reorder</div>
+          <nav className="section-nav" aria-label="Resume sections">
+            {orderedSections.map((section, index) => {
+              const isActive = activeSectionId === section.id;
+              return (
+                <button
+                  className={`section-nav-item${isActive ? " active" : ""}`}
+                  key={section.id}
+                  type="button"
+                  draggable
+                  onDragStart={(event) => { setDraggedSection(section.id); event.dataTransfer.effectAllowed = "move"; event.dataTransfer.setData("text/plain", section.id); }}
+                  onDragOver={(event) => event.preventDefault()}
+                  onDrop={(event) => { event.preventDefault(); moveSection(draggedSection || event.dataTransfer.getData("text/plain"), section.id); setDraggedSection(null); }}
+                  onDragEnd={() => setDraggedSection(null)}
+                  onClick={() => setActiveSectionId(section.id)}
+                  aria-current={isActive ? "step" : undefined}
+                  aria-label={`${section.label}, step ${index + 1}. Drag to reorder sections.`}
+                >
+                  <span className="section-grip"><GripVertical size={14} /></span>
+                  <span className="section-nav-number">{String(index + 1).padStart(2, "0")}</span>
+                  <span className="section-nav-label">{section.label}</span>
+                  {isActive && <span className="section-nav-current" aria-hidden="true" />}
+                </button>
+              );
+            })}
+          </nav>
+          <div className="builder-sidebar-bottom">
+            <div className="builder-mini-tip"><Sparkles size={15} /><p><strong>One useful tip</strong><br />Use specific numbers to show the difference your work made.</p></div>
+            <div className="builder-progress"><div className="flex items-center justify-between"><span>Sections explored</span><span>{activeIndex + 1} / {orderedSections.length}</span></div><div className="progress-track"><span style={{ width: `${((activeIndex + 1) / orderedSections.length) * 100}%` }} /></div></div>
+          </div>
+        </aside>
+
+        <section className="builder-form-panel no-print" aria-labelledby="active-section-heading">
+          <div className="builder-panel-topline"><div><span className="eyebrow">SECTION {String(activeIndex + 1).padStart(2, "0")} / {String(orderedSections.length).padStart(2, "0")}</span><h2 id="active-section-heading">{activeSection.title}</h2><p>{activeSection.description}</p></div><div className="builder-reorder-controls"><button type="button" onClick={() => nudgeSection(-1)} disabled={activeIndex === 0} aria-label="Move this section earlier"><ArrowUp size={15} /></button><button type="button" onClick={() => nudgeSection(1)} disabled={activeIndex === orderedSections.length - 1} aria-label="Move this section later"><ArrowDown size={15} /></button></div></div>
+          <div className="builder-form-scroll"><div className="builder-form-card">{renderActiveForm()}</div></div>
+          <div className="builder-form-footer"><div className="builder-form-footer-left"><button type="button" className="builder-text-action" onClick={() => setActiveSectionId(orderedSections[Math.max(activeIndex - 1, 0)].id)} disabled={activeIndex === 0}><ArrowLeft size={15} /> Previous</button><span className="step-counter">{activeIndex + 1} of {orderedSections.length}</span></div><button type="button" className="button button-dark builder-next" onClick={() => setActiveSectionId(orderedSections[Math.min(activeIndex + 1, orderedSections.length - 1)].id)} disabled={activeIndex === orderedSections.length - 1}>{activeIndex === orderedSections.length - 1 ? "All set" : "Next section"}<ArrowDown className="next-arrow" size={15} /></button></div>
+        </section>
+
+        <section className="builder-preview-panel no-print" aria-label="Resume preview">
+          <div className="builder-preview-toolbar">
+            <div className="preview-mode-label"><Monitor size={15} /><span>Live preview</span><span className="live-dot" /></div>
+            <div className="builder-preview-controls"><label className="sr-only" htmlFor="preview-scale">Preview text size</label><select id="preview-scale" value={fontScale} onChange={(event) => setFontScale(event.target.value)}><option value="compact">Compact</option><option value="comfortable">Comfortable</option><option value="large">Large text</option></select><span className="builder-tools"><TemplateSelector selectedTemplate={resumeData.template} onChange={(value) => updateResume("template", value)} /><ColorPicker selectedColor={resumeData.accent_color} onChange={(value) => updateResume("accent_color", value)} /></span></div>
+          </div>
+          <div className="builder-preview-scroll"><div className="builder-preview-document print-area"><ResumePreview data={resumeData} template={resumeData.template} accentColor={resumeData.accent_color} /></div></div>
+          <div className="preview-footnote"><span><Check size={13} /> Changes update as you type</span><span>A4 · PDF ready</span></div>
+        </section>
+      </div>
+
+      <button className="mobile-preview-trigger no-print" type="button" onClick={() => setIsMobilePreviewOpen(true)}><Smartphone size={16} /> Preview resume</button>
+      {isMobilePreviewOpen && <div className="mobile-preview-backdrop no-print" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setIsMobilePreviewOpen(false); }}><section className="mobile-preview-sheet" role="dialog" aria-modal="true" aria-labelledby="mobile-preview-title"><header><div><span className="eyebrow">YOUR DOCUMENT</span><h2 id="mobile-preview-title">Resume preview</h2></div><button className="icon-button" type="button" onClick={() => setIsMobilePreviewOpen(false)} aria-label="Close resume preview"><X size={18} /></button></header><div className="mobile-preview-content"><div className="builder-preview-document"><ResumePreview data={resumeData} template={resumeData.template} accentColor={resumeData.accent_color} /></div></div></section></div>}
+    </main>
+  );
+}

@@ -5,6 +5,7 @@ import react from '@vitejs/plugin-react'
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
+    allowedHosts: ['sb-7ks4sg9pghu6.vercel.run'],
     proxy: {
       '/api': {
         target: 'http://localhost:3000',

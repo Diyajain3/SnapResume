@@ -93,6 +93,7 @@ const EducationForm = ({ data, onChange }) => {
 
                 <input
                   type="text"
+                  aria-label={`Institution for education ${index + 1}`}
                   placeholder="Institute Name"
                   value={education.institution || ""}
                   onChange={(e) =>
@@ -103,6 +104,7 @@ const EducationForm = ({ data, onChange }) => {
 
                 <input
                   type="text"
+                  aria-label={`Degree for education ${index + 1}`}
                   placeholder="Degree"
                   value={education.degree || ""}
                   onChange={(e) =>
@@ -113,6 +115,7 @@ const EducationForm = ({ data, onChange }) => {
 
                 <input
                   type="text"
+                  aria-label={`Field of study for education ${index + 1}`}
                   placeholder="Field of Study"
                   value={education.field || ""}
                   onChange={(e) =>
@@ -123,6 +126,7 @@ const EducationForm = ({ data, onChange }) => {
 
                 <input
                   type="month"
+                  aria-label={`Graduation date for education ${index + 1}`}
                   value={education.graduation_date || ""}
                   onChange={(e) =>
                     updateEducation(index, "graduation_date", e.target.value)
@@ -132,6 +136,7 @@ const EducationForm = ({ data, onChange }) => {
 
                 <input
                   type="text"
+                  aria-label={`Grade point average for education ${index + 1}`}
                   placeholder="GPA (e.g. 8.5)"
                   value={education.gpa || ""}
                   onChange={(e) =>

@@ -72,7 +72,9 @@ const ProfessionalSummaryForm = ({ data, onChange }) => {
       </div>
 
       <div className="mt-6">
+        <label htmlFor="professional-summary" className="sr-only">Professional summary</label>
         <textarea
+          id="professional-summary"
           value={data || ""}
           onChange={(e) => onChange(e.target.value)}
           rows={7}

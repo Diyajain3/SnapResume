@@ -3,6 +3,8 @@ import { Route, Routes, Navigate } from 'react-router-dom'
 import { useDispatch, useSelector } from 'react-redux'
 
 import Home from './pages/Home'
+import Templates from './pages/Templates'
+import BuilderEntry from './pages/BuilderEntry'
 import Dashboard from './pages/Dashboard'
 import Layout from './pages/Layout'
 import Preview from './pages/Preview'
@@ -51,6 +53,8 @@ const dispatch=useDispatch()
 
       {/* Public Routes */}
       <Route path='/' element={<Home />} />
+      <Route path='/templates' element={<Templates />} />
+      <Route path='/builder' element={<BuilderEntry />} />
       <Route path='/login' element={<Login />} />
       <Route path="/signup" element={<Login />} />
       {/* Protected App */}

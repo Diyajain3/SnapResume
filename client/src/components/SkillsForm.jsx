@@ -19,7 +19,7 @@ const SkillsForm = ({ data, onChange }) => {
   };
 
   const handleKeyPress = (e) => {
-    if (e.key === "Enter") {
+    if (e.key === "Enter" && !e.nativeEvent.isComposing && e.keyCode !== 229) {
       e.preventDefault();
       addNewSkill();
     }
@@ -42,6 +42,7 @@ const SkillsForm = ({ data, onChange }) => {
       <div className="flex gap-2">
         <input
           type="text"
+          aria-label="Add a skill"
           placeholder="Enter a skill (e.g, JavaScript, Project Management)"
           className="flex-1 px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-200"
           value={newSkill}
@@ -69,6 +70,8 @@ const SkillsForm = ({ data, onChange }) => {
             >
               {skill}
               <button
+                type="button"
+                aria-label={`Remove ${skill}`}
                 onClick={() => removeSkill(index)}
                 className="ml-1 hover:bg-purple-200 rounded-full p-0.5 transition-colors"
               >

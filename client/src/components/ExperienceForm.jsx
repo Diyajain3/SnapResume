@@ -91,6 +91,8 @@ const ExperienceForm = ({ data, onChange }) => {
               <div className='flex justify-between items-start'>
                 <h4 className="font-medium">Experience #{index + 1}</h4>
                 <button
+                  type="button"
+                  aria-label={`Remove experience ${index + 1}`}
                   onClick={() => removeExperience(index)}
                   className='text-red-500 hover:text-red-700 transition-colors'
                 >
@@ -102,6 +104,7 @@ const ExperienceForm = ({ data, onChange }) => {
               <div className='grid md:grid-cols-2 gap-3'>
                 <input
                   type="text"
+                  aria-label={`Company name for experience ${index + 1}`}
                   placeholder='Company Name'
                   value={experience.company || ""}
                   onChange={(e) =>
@@ -112,6 +115,7 @@ const ExperienceForm = ({ data, onChange }) => {
 
                 <input
                   type="text"
+                  aria-label={`Job title for experience ${index + 1}`}
                   placeholder='Job Title'
                   value={experience.position || ""}
                   onChange={(e) =>
@@ -122,6 +126,7 @@ const ExperienceForm = ({ data, onChange }) => {
 
                 <input
                   type="month"
+                  aria-label={`Start date for experience ${index + 1}`}
                   value={experience.start_date || ""}
                   onChange={(e) =>
                     updateExperience(index, "start_date", e.target.value)
@@ -131,6 +136,7 @@ const ExperienceForm = ({ data, onChange }) => {
 
                 <input
                   type="month"
+                  aria-label={`End date for experience ${index + 1}`}
                   value={experience.end_date || ""}
                   onChange={(e) =>
                     updateExperience(index, "end_date", e.target.value)
@@ -163,7 +169,7 @@ const ExperienceForm = ({ data, onChange }) => {
               {/* Description */}
               <div className='space-y-2'>
                 <div className='flex items-center justify-between'>
-                  <label className='text-sm font-medium text-gray-700'>
+                  <label htmlFor={`experience-description-${index}`} className='text-sm font-medium text-gray-700'>
                     Job Description
                   </label>
 
@@ -178,6 +184,7 @@ const ExperienceForm = ({ data, onChange }) => {
                 </div>
 
                 <textarea
+                  id={`experience-description-${index}`}
                   rows={4}
                   value={experience.description || ""}
                   onChange={(e) =>
